@@ -1,11 +1,12 @@
 # noinspection PyStatementEffect
 {
-    "name": "Fortis Payment Provider",
+    "name": "Fortis Payments for Odoo",
     "version": "19.0.1.4.4",
     "category": "Accounting/Payment Providers",
     "summary": "Fortis Integration using Elements, Credit Card and ACH",
     "author": "Fortis Payment Systems",
     "website": "https://fortispay.com/",
+    "images": ["static/description/banner.jpg"],
     "maintainer": "Fortis Payment Systems",
     "support": "sales@fortispay.com",
     "depends": [
