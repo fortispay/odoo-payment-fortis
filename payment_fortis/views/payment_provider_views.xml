@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="payment_provider_form" model="ir.ui.view">
+        <field name="name">payment.provider.form.fortis</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form" />
+        <field name="arch" type="xml">
+            <group name="provider_credentials" position="inside">
+                <group invisible="code != 'fortis'" class="w-100">
+                    <group string="Fortis API Credentials" class="w-100">
+
+                        <!-- Production Credentials -->
+                        <field
+                            name="fortis_user_id"
+                            invisible="state == 'test'"
+                            required="code == 'fortis' and state == 'enabled'"
+                        />
+                        <field
+                            name="fortis_user_api_key"
+                            invisible="state == 'test'"
+                            required="code == 'fortis' and state == 'enabled'"
+                            password="True"
+                        />
+                        <field
+                            name="fortis_location_id"
+                            invisible="state == 'test'"
+                            required="code == 'fortis' and state == 'enabled'"
+                        />
+                        <field
+                            name="fortis_cc_product_transaction_id"
+                            invisible="state == 'test'"
+                            required="code == 'fortis' and state == 'enabled'"
+                            string="E-Commerce Product ID (CC)"
+                        />
+                        <field
+                            name="fortis_ach_product_transaction_id"
+                            invisible="state == 'test'"
+                            required="code == 'fortis' and state == 'enabled'"
+                            string="E-Commerce Product ID (ACH)"
+                        />
+                        <field
+                            name="fortis_moto_cc_product_transaction_id"
+                            invisible="state == 'test' or not fortis_enable_moto_ecommerce"
+                            required="code == 'fortis' and state == 'enabled' and fortis_enable_moto_ecommerce"
+                        />
+                        <field
+                            name="fortis_moto_ach_product_transaction_id"
+                            invisible="state == 'test' or not fortis_enable_moto_ecommerce"
+                        />
+
+                        <!-- Sandbox Credentials -->
+                        <field
+                            name="fortis_sandbox_user_id"
+                            invisible="state != 'test'"
+                            required="code == 'fortis' and state == 'test'"
+                        />
+                        <field
+                            name="fortis_sandbox_user_api_key"
+                            invisible="state != 'test'"
+                            required="code == 'fortis' and state == 'test'"
+                            password="True"
+                        />
+                        <field
+                            name="fortis_sandbox_location_id"
+                            invisible="state != 'test'"
+                            required="code == 'fortis' and state == 'test'"
+                        />
+                        <field
+                            name="fortis_sandbox_cc_product_transaction_id"
+                            invisible="state != 'test'"
+                            required="code == 'fortis' and state == 'test'"
+                            string="Sandbox E-Commerce Product ID (CC)"
+                        />
+                        <field
+                            name="fortis_sandbox_ach_product_transaction_id"
+                            invisible="state != 'test'"
+                            required="code == 'fortis' and state == 'test'"
+                            string="Sandbox E-Commerce Product ID (ACH)"
+                        />
+                        <field
+                            name="fortis_enable_moto_ecommerce"
+                            string="Enable MOTO support for merchant-initiated orders"
+                        />
+                        <field
+                            name="fortis_sandbox_moto_cc_product_transaction_id"
+                            invisible="state != 'test' or not fortis_enable_moto_ecommerce"
+                            required="code == 'fortis' and state == 'test' and fortis_enable_moto_ecommerce"
+                        />
+                        <field
+                            name="fortis_sandbox_moto_ach_product_transaction_id"
+                            invisible="state != 'test' or not fortis_enable_moto_ecommerce"
+                        />
+                    </group>
+                    <group string="Fortis Webhooks" class="w-100">
+                        <field name="fortis_webhook_user"/>
+                        <field name="fortis_webhook_secret" password="True"/>
+                        <field name="fortis_webhook_url_token" password="True"/>
+                        <field name="fortis_webhook_require_basic_auth"/>
+                        <div colspan="2">
+                            <button
+                                name="action_fortis_register_webhooks"
+                                type="object"
+                                groups="base.group_system"
+                                string="Register webhooks"
+                                class="btn-secondary"
+                                invisible="state == 'disabled'"
+                            />
+                            <button
+                                name="action_fortis_review_ach_settlements"
+                                type="object"
+                                groups="base.group_system"
+                                string="Review ACH settlements"
+                                class="btn-secondary ms-2"
+                                invisible="state == 'disabled'"
+                            />
+                        </div>
+                        <div colspan="2" class="text-muted">
+                            Removing a row only forgets it in Odoo. It does not delete the postback in Fortis.
+                        </div>
+                        <field name="fortis_postback_ids" colspan="2" nolabel="1">
+                            <list create="0" edit="0" delete="1">
+                                <field name="environment"/>
+                                <field name="product_transaction_id"/>
+                                <field name="webhook_id"/>
+                                <field name="url"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Fortis Features &amp; Digital Wallets" class="w-100">
+                        <div
+                            colspan="2"
+                            class="alert alert-warning"
+                            role="alert"
+                            invisible="not fortis_enable_logging"
+                        >
+                            Logging is on. Enable it only for Fortis support investigations and switch it off afterwards.
+                        </div>
+                        <field name="fortis_enable_logging"/>
+                        <field name="fortis_logging_until" invisible="not fortis_enable_logging"/>
+                        <field name="allow_tokenization" string="Enable tokenization"/>
+                        <field name="fortis_enable_google_pay"/>
+                        <field name="fortis_enable_level_3"/>
+                        <field name="fortis_level3_commodity_code" invisible="not fortis_enable_level_3"/>
+                        <field name="fortis_theme"/>
+                        <field name="fortis_floating_labels"/>
+                        <field name="fortis_hide_agreement_checkbox"/>
+                    </group>
+                    <group string="Checkout Page Customizations" class="w-100">
+                        <field name="fortis_description"/>
+                        <field name="fortis_order_button_text"/>
+                    </group>
+                    <group string="Fortis Button Colors" class="w-100">
+                        <field name="fortis_color_btn_selected_bg" widget="color" string="Selected Background"/>
+                        <field name="fortis_color_btn_selected_text" widget="color" string="Selected Text"/>
+                        <field name="fortis_color_btn_action_bg" widget="color" string="Action Background"/>
+                        <field name="fortis_color_btn_action_text" widget="color" string="Action Text"/>
+                        <field name="fortis_color_btn_bg" widget="color" string="Normal Background"/>
+                        <field name="fortis_color_btn_text" widget="color" string="Normal Text"/>
+                    </group>
+                    <group string="Fortis Field Styling" class="w-100">
+                        <field name="fortis_color_field_bg" widget="color" string="Field Background"/>
+                        <field name="fortis_color_field_border" widget="color" string="Field Border"/>
+                        <field name="fortis_color_text" widget="color" string="Text Color"/>
+                        <field name="fortis_color_link" widget="color" string="Link Color"/>
+                        <field name="fortis_font_size" placeholder="11px"/>
+                        <field name="fortis_margin_spacing" placeholder="0.5rem"/>
+                        <field name="fortis_border_radius" placeholder="0px"/>
+                    </group>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

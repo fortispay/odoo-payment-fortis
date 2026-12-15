@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Fortis offers ACH in Canada (CAD). The core record is `noupdate`, so
+         existing databases get these links from the 19.0.1.3.0 migration. -->
+    <record id="payment.payment_method_ach_direct_debit" model="payment.method">
+        <field name="supported_currency_ids" eval="[Command.link(ref('base.CAD'))]"/>
+        <field name="supported_country_ids" eval="[Command.link(ref('base.ca'))]"/>
+    </record>
+</odoo>

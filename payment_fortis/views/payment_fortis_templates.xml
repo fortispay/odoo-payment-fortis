@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <template id="inline_form">
+        <t
+            t-set="inline_form_values"
+            t-value="provider_sudo._fortis_get_inline_form_values(
+                        amount,
+                        currency,
+                        partner_id,
+                        mode == 'validation',
+                        payment_method_sudo=pm_sudo,
+                        sale_order_id=sale_order_id or (sale_order.id if sale_order else None),
+                        invoice_id=invoice_id or (invoice.id if invoice else None),
+                    )"
+        />
+        <div
+            name="o_fortis_element_container"
+            t-att-data-fortis-inline-form-values="inline_form_values"
+            class="o_fortis_payment_container p-4 rounded-3 border shadow-sm bg-white mt-3 mx-auto"
+        >
+            <div
+                t-if="mode != 'validation' and provider_sudo._fortis_moto_toggle_available(request.env.user)"
+                class="form-check mb-3"
+            >
+                <input
+                    type="checkbox"
+                    class="form-check-input"
+                    name="fortis_moto_checkbox"
+                    t-attf-id="fortis_moto_checkbox_#{pm_sudo.id}"
+                    checked="checked"
+                />
+                <label class="form-check-label" t-attf-for="fortis_moto_checkbox_#{pm_sudo.id}">
+                    Phone or mail order
+                </label>
+                <div class="form-text">
+                    Keep ticked if the customer gave you their payment details by phone, email, or post. Untick only if the customer is entering their payment details themselves on this screen.
+                </div>
+            </div>
+            <div class="o_fortis_payment_element" name="fortis-payment-element-target"/>
+        </div>
+    </template>
+
+    <!-- Payment methods keyed in by staff are never offered online, whichever module lists the tokens. -->
+    <template id="payment_form_fortis_hide_moto_tokens" inherit_id="payment.form">
+        <xpath expr="//t[@t-set='mode']" position="before">
+            <t
+                t-set="tokens_sudo"
+                t-value="tokens_sudo and tokens_sudo.filtered(lambda token: not token.fortis_is_moto)"
+            />
+        </xpath>
+    </template>
+
+    <!-- Fortis never saves a guest's payment details. The sale and account_payment pages compute the mapping
+         without the controller override, so the form hides the box itself, for every page that renders it. -->
+    <template id="method_form_fortis" inherit_id="payment.method_form">
+        <xpath expr="//div[@name='o_payment_tokenize_container']" position="before">
+            <t
+                t-if="provider_sudo.code == 'fortis' and request.env.user._is_public()"
+                t-set="show_tokenize_input_mapping"
+                t-value="{provider_sudo.id: False}"
+            />
+        </xpath>
+        <!-- Fortis saves ACH accounts although the core ACH method has no tokenization support. -->
+        <xpath expr="//div[@name='o_payment_tokenize_container']" position="attributes">
+            <attribute
+                name="t-if"
+                add="mode == 'payment' and provider_sudo.code == 'fortis' and pm_sudo.code == 'ach_direct_debit' and show_tokenize_input_mapping[provider_sudo.id]"
+                separator="or"
+            />
+        </xpath>
+    </template>
+
+    <template id="payment_confirmation_status_fortis" inherit_id="website_sale.payment_confirmation_status">
+        <xpath expr="//t[@t-if=&quot;tx_sudo.state == 'error'&quot;]" position="after">
+            <t t-if="tx_sudo.provider_code == 'fortis' and tx_sudo.state in ('done', 'authorized') and tx_sudo.state_message">
+                <div class="mt-2" t-out="tx_sudo.state_message"/>
+            </t>
+        </xpath>
+    </template>
+</odoo>

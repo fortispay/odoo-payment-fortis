@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Used to register credit-note refunds sent to Fortis. -->
+    <record id="account_payment_method_fortis_outbound" model="account.payment.method">
+        <field name="name">Fortis</field>
+        <field name="code">fortis</field>
+        <field name="payment_type">outbound</field>
+    </record>
+</odoo>

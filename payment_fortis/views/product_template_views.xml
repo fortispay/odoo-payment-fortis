@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="product_template_fortis_form_view" model="ir.ui.view">
+        <field name="name">product.template.fortis.form.inherit</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='general_information']" position="inside">
+                <group name="fortis_level3_group" string="Fortis Level 3 Data">
+                    <field name="fortis_commodity_code" placeholder="1-12 chars (e.g. 12345678)"/>
+                    <field name="fortis_unit_code" placeholder="2-3 chars (e.g. EA, KGM)"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_tax_form_fortis" model="ir.ui.view">
+        <field name="name">account.tax.form.fortis</field>
+        <field name="model">account.tax</field>
+        <field name="inherit_id" ref="account.view_tax_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="fortis" string="Fortis Level 3" invisible="type_tax_use != 'sale'">
+                    <group>
+                        <field name="fortis_tax_type_id" placeholder="01"/>
+                        <field name="fortis_tax_type_applied" placeholder="0001"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

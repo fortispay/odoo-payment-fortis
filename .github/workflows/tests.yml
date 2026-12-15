@@ -1,0 +1,86 @@
+name: Odoo tests
+
+on:
+  pull_request:
+    branches: [develop, staging, master, 'release/**']
+    paths:
+      - 'custom_addons/**'
+      - '.github/workflows/tests.yml'
+  workflow_dispatch:
+
+# No secrets are used, so this is safe for pull requests from forks too.
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  payment_fortis:
+    name: payment_fortis tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U odoo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Odoo skips browser (JavaScript) tests without Chrome and websocket-client, and the
+      # odoo image has neither. Playwright's Chromium is installed in the throwaway container.
+      - name: Run Odoo tests
+        shell: bash
+        run: |
+          docker run --rm --network host --user root \
+            -e HOST=localhost -e USER=odoo -e PASSWORD=odoo \
+            -v "$PWD/custom_addons:/mnt/extra-addons:ro" \
+            --entrypoint bash odoo:19.0 -c '
+              set -e
+              for attempt in 1 2 3; do apt-get update -qq && break || sleep 15; done
+              apt-get install -y -qq python3-websocket python3-pip > /dev/null
+              pip install --quiet --break-system-packages playwright
+              playwright install --with-deps chromium > /dev/null
+              export ODOO_BROWSER_BIN="$(find /root/.cache/ms-playwright -path "*chromium-*" -name chrome -type f | head -1)"
+              odoo -d odoo_test -i payment_fortis \
+                --db_host="$HOST" --db_user="$USER" --db_password="$PASSWORD" \
+                --test-enable --test-tags /payment_fortis \
+                --stop-after-init --without-demo=True --http-interface=127.0.0.1 \
+                --workers=0 --max-cron-threads=0 --log-level=test
+            ' 2>&1 | tee odoo-test.log
+
+      # Odoo skips browser tests silently when Chrome cannot start, so require proof they ran.
+      - name: Check that the JavaScript tests ran
+        shell: bash
+        run: |
+          grep -q '\[HOOT\] Test suite succeeded' odoo-test.log \
+            || { echo '::error::The JavaScript (Hoot) tests did not run. Check that Chrome started in the test step.'; exit 1; }
+
+      - name: List the tests in the job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## payment_fortis tests'
+            echo
+            grep -E 'odoo\.tests\.result' odoo-test.log | sed -E 's/^.*odoo\.tests\.result: /    /' || echo '    no result line: see the "Run Odoo tests" log'
+            echo
+            echo 'Failed tests:'
+            grep -E 'ERROR .*(FAIL|ERROR): ' odoo-test.log | sed -E 's/^.*(FAIL|ERROR): /- /' || echo '- none'
+            echo
+            echo '<details><summary>All tests that ran</summary>'
+            echo
+            grep -oE 'Starting Test[A-Za-z0-9_]+\.test_[A-Za-z0-9_]+' odoo-test.log | sed -E 's/^Starting /- /' | sort
+            echo
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
